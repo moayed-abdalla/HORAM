@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>H.O.R.A.M.</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="crt" aria-hidden="true"></div>
+
+  <div class="cabinet">
+    <div id="stage" class="stage">
+      <div id="track" class="track">
+        <section id="playfield" class="panel playfield" aria-label="Playfield">
+          <header class="marquee">
+            <p class="brand">H.O.R.A.M.</p>
+            <p id="weekTimer" class="week-timer">—</p>
+            <p id="overall" class="overall">—</p>
+          </header>
+          <div id="challenges" class="challenges" role="group" aria-label="Challenges"></div>
+        </section>
+
+        <section id="scores" class="panel scores" aria-label="High scores">
+          <div id="categories" class="categories" role="tablist" aria-label="Score categories"></div>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </section>
+      </div>
+    </div>
+
+    <aside id="login" class="hud login-hud">
+      <div id="people" class="people"></div>
+      <form id="loginForm" hidden>
+        <p id="pickedName" class="picked"></p>
+        <label class="sr-only" for="code">Code</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="8">
+        <p id="loginError" class="error" hidden></p>
+        <button type="submit">Enter</button>
+      </form>
+    </aside>
+
+    <aside id="session" class="hud session-hud" hidden>
+      <div id="sessionFace" class="session-face"></div>
+      <p id="sessionName"></p>
+      <button id="logout" type="button" class="ghost">Out</button>
+    </aside>
+  </div>
+
+  <dialog id="subtractDialog">
+    <form method="dialog" id="subtractForm">
+      <p id="subtractTitle" class="dialog-figure"></p>
+      <p id="subtractPrompt"></p>
+      <label class="sr-only" for="amount">Amount</label>
+      <input id="amount" name="amount" type="number" min="0" step="any" inputmode="decimal" required>
+      <p id="subtractError" class="error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="cancelSubtract">Back</button>
+        <button type="submit">Drop</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
