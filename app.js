@@ -179,14 +179,17 @@ function renderLeaderboard(data) {
     return `<button type="button" role="tab" aria-selected="${selected}" data-id="${challenge.id}">${categoryMark(challenge)}</button>`;
   }).join("");
 
-  const ranked = data.users.map((user) => {
+  const ranked = data.users.map((user, index) => {
     const mine = (data.contributions && data.contributions[user.name]) || {};
     return {
       name: user.name,
       photo: user.photo,
-      amount: Number(mine[scoreCategory] || 0)
+      amount: Number(mine[scoreCategory] || 0),
+      order: index
     };
-  }).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
+  });
+  const hasScores = ranked.some((row) => row.amount > 0);
+  ranked.sort((a, b) => hasScores ? (b.amount - a.amount || a.order - b.order) : (a.order - b.order));
 
   const top = ranked[0] ? ranked[0].amount : 0;
   leaderboardEl.innerHTML = ranked.map((row, index) => (
