@@ -1,6 +1,6 @@
 const HORAM_DATA = {
-  weekStart: "2026-12-22T00:00:00+03:00",
-  weekEnd: "2026-12-29T00:00:00+03:00",
+  weekStart: "2026-12-22T19:52:47+03:00",
+  weekEnd: "2026-12-29T19:52:47+03:00",
   users: [
     { name: "Hilal", code: "1111", photo: "images/avatars/hilal.jpeg" },
     { name: "Omar", code: "2222", photo: "images/avatars/omar.jpeg" },
