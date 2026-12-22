@@ -9,10 +9,10 @@ const HORAM_DATA = {
     { name: "Moayed", code: "5555", photo: "images/avatars/moayed.jpeg" }
   ],
   challenges: [
-    { id: "run", name: "100km run", unit: "km", prompt: "How many kilometers did you run?", total: 100 },
+    { id: "run", name: "100km run", unit: "km run", prompt: "How many kilometers did you run?", total: 100 },
     { id: "books", name: "5 books", unit: "books", prompt: "How many books did you finish?", total: 5 },
     { id: "pushups", name: "1000 push ups", unit: "push ups", prompt: "How many push-ups did you do?", total: 1000 },
-    { id: "plank", name: "1 hour plank", unit: "minutes", prompt: "How many minutes did you plank?", total: 60 }
+    { id: "plank", name: "1 hour plank", unit: "minutes plank", prompt: "How many minutes did you plank?", total: 60 }
   ],
   remaining: { run: 100, books: 5, pushups: 1000, plank: 60 },
   contributions: {
