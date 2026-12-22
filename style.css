@@ -206,9 +206,11 @@ body {
 
 .challenge {
   appearance: none;
+  position: relative;
   border: 0;
   background: transparent;
   color: inherit;
+  font-family: inherit;
   text-align: left;
   padding: 8px 4px 12px;
   min-height: 44px;
@@ -225,6 +227,7 @@ body {
   line-height: 0.82;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  transition: transform 100ms var(--ease);
 }
 
 .challenge .unit {
@@ -244,8 +247,15 @@ body {
 
 .challenge .drain span {
   display: block;
+  width: 100%;
   height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
   background: linear-gradient(90deg, var(--spark), var(--phosphor));
+}
+
+.challenge .drain span.filling {
+  transition: transform 450ms steps(8);
 }
 
 .challenge.ready:hover .figure,
@@ -253,8 +263,41 @@ body {
   color: var(--cyan);
 }
 
-.challenge.pop .figure {
-  animation: pop 280ms var(--ease);
+.challenge.ready:active .figure {
+  transform: translateY(2px);
+  transition-duration: 0ms;
+}
+
+.challenge .delta {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  font-family: var(--font-score);
+  font-size: 1.7rem;
+  color: var(--spark);
+  pointer-events: none;
+  animation: delta-float 450ms steps(6) forwards;
+}
+
+.challenge .stamp {
+  display: none;
+  margin-top: 6px;
+  font-family: var(--font-cabinet);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+
+.challenge.clear .stamp { display: block; }
+
+.challenge.hitting .stamp { opacity: 0; }
+
+.challenge.clearing .figure {
+  animation: clear-flash 1.2s steps(6);
+}
+
+.challenge.clearing .stamp {
+  animation: clear-blink 1.2s steps(6);
 }
 
 .scores {
@@ -362,6 +405,7 @@ body {
 
 .login-hud {
   bottom: calc(var(--peek) + 10px);
+  transition: translate var(--slide) var(--ease);
 }
 
 .session-hud {
@@ -373,11 +417,11 @@ body {
   gap: 8px;
   padding: 4px 4px 4px 4px;
   background: rgba(20, 8, 26, 0.72);
+  transition: translate var(--slide) var(--ease);
 }
 
 body.scores-open .login-hud {
-  top: auto;
-  bottom: 12px;
+  translate: 0 calc(var(--peek) - 2px);
 }
 
 body.scores-open .leaderboard {
@@ -385,7 +429,7 @@ body.scores-open .leaderboard {
 }
 
 body.scores-open .session-hud {
-  top: calc(var(--peek) + 8px);
+  translate: 0 calc(var(--peek) - 6px);
 }
 
 .session-hud[hidden],
@@ -394,6 +438,10 @@ body.scores-open .session-hud {
 .session-hud p {
   margin: 0;
   font-size: 0.95rem;
+}
+
+.session-face.ready {
+  animation: ready-blink 360ms steps(2);
 }
 
 .people {
@@ -407,6 +455,7 @@ body.scores-open .session-hud {
   border: 0;
   background: transparent;
   color: var(--ink);
+  font-family: inherit;
   padding: 0;
   min-width: 44px;
   min-height: 44px;
@@ -416,6 +465,11 @@ body.scores-open .session-hud {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+.person img,
+.person .letter {
+  transition: transform 100ms var(--ease), box-shadow 100ms var(--ease);
 }
 
 .person span:last-child {
@@ -428,6 +482,12 @@ body.scores-open .session-hud {
 .person:hover img,
 .person:focus-visible img {
   box-shadow: 0 0 0 2px var(--spark);
+}
+
+.person:active img,
+.person:active .letter {
+  transform: translateY(2px);
+  transition-duration: 0ms;
 }
 
 #loginForm {
@@ -461,6 +521,10 @@ input {
   caret-color: var(--phosphor);
 }
 
+input.shake {
+  animation: shake 220ms steps(4);
+}
+
 button[type="submit"],
 .ghost,
 .dialog-actions button {
@@ -474,19 +538,29 @@ button[type="submit"],
   font-size: 1rem;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: 0 2px 0 #7a5a28;
+  transition: transform 100ms var(--ease), box-shadow 100ms var(--ease);
 }
 
 button[type="submit"] {
   background: var(--phosphor);
   color: #1a0c10;
   border-color: var(--phosphor);
+  box-shadow: 0 2px 0 #a07828;
 }
 
-button:active { transform: scale(0.97); }
+button[type="submit"]:active,
+.ghost:active,
+.dialog-actions button:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 transparent;
+  transition-duration: 0ms;
+}
 
 .ghost {
   border-color: #5a3158;
   color: var(--dim);
+  box-shadow: 0 2px 0 #2a1430;
 }
 
 .error {
@@ -501,9 +575,47 @@ dialog {
   border: 1px solid #5a3158;
   background: #16091c;
   color: var(--ink);
+  opacity: 0;
+  transform: scaleY(0.04);
+  transform-origin: center;
+  box-shadow: 0 0 28px rgba(255, 211, 106, 0.55);
+  transition:
+    opacity 120ms var(--ease),
+    transform 120ms steps(4),
+    box-shadow 120ms linear,
+    overlay 120ms allow-discrete,
+    display 120ms allow-discrete;
 }
 
-dialog::backdrop { background: rgba(8, 2, 12, 0.78); }
+dialog[open] {
+  opacity: 1;
+  transform: scaleY(1);
+  box-shadow: none;
+  transition-duration: 200ms, 200ms, 200ms, 200ms, 200ms;
+
+  @starting-style {
+    opacity: 0;
+    transform: scaleY(0.04);
+    box-shadow: 0 0 28px rgba(255, 211, 106, 0.85);
+  }
+}
+
+dialog::backdrop {
+  background: rgba(8, 2, 12, 0);
+  transition:
+    background 120ms linear,
+    overlay 120ms allow-discrete,
+    display 120ms allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background: rgba(8, 2, 12, 0.78);
+  transition-duration: 200ms, 200ms, 200ms;
+
+  @starting-style {
+    background: rgba(8, 2, 12, 0);
+  }
+}
 
 .dialog-figure {
   margin: 0 0 8px;
@@ -526,10 +638,31 @@ dialog::backdrop { background: rgba(8, 2, 12, 0.78); }
 
 .dialog-actions button { flex: 1; }
 
-@keyframes pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.08); }
-  100% { transform: scale(1); }
+@keyframes delta-float {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-18px); opacity: 0; }
+}
+
+@keyframes clear-flash {
+  0%, 100% { color: var(--ink); }
+  16%, 50%, 83% { color: var(--cyan); }
+}
+
+@keyframes clear-blink {
+  0%, 100% { opacity: 1; }
+  16%, 50%, 83% { opacity: 0; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(3px); }
+  50% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes ready-blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0.12; }
 }
 
 @media (min-width: 720px) {
@@ -580,9 +713,32 @@ dialog::backdrop { background: rgba(8, 2, 12, 0.78); }
 
 @media (prefers-reduced-motion: reduce) {
   .track,
-  .challenge.pop .figure,
+  .login-hud,
+  .session-hud,
+  .challenge .figure,
+  .challenge .drain span.filling,
+  .challenge .delta,
+  .challenge.clearing .figure,
+  .challenge.clearing .stamp,
+  .session-face.ready,
+  input.shake,
+  dialog,
+  dialog::backdrop,
+  dialog[open],
+  dialog[open]::backdrop,
+  .person img,
+  .person .letter,
   button {
     transition: none;
     animation: none;
   }
+
+  dialog,
+  dialog[open] {
+    opacity: 1;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .challenge .delta { display: none; }
 }

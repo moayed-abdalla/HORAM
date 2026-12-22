@@ -31,6 +31,7 @@ let drag = null;
 let suppressClick = false;
 let wheelLock = 0;
 let weekEndIso = HORAM_DATA.weekEnd || null;
+const hitJobs = new Map();
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -144,6 +145,15 @@ function snapTo(index, instant) {
   document.body.classList.toggle("scores-open", panelIndex === 1);
 }
 
+function doneRatio(left, total) {
+  return Math.max(0, Math.min(1, total ? (total - left) / total : 0));
+}
+
+function formatFigure(value) {
+  const rounded = Math.round(Number(value) * 100) / 100;
+  return String(rounded);
+}
+
 function renderPeople(users) {
   peopleEl.innerHTML = users.map((user) => (
     `<button type="button" class="person" data-name="${user.name}">
@@ -156,11 +166,13 @@ function renderPeople(users) {
 function renderChallenges(data) {
   challengesEl.innerHTML = data.challenges.map((challenge) => {
     const left = Number(data.remaining[challenge.id]);
-    const done = Math.max(0, Math.min(100, ((challenge.total - left) / challenge.total) * 100));
-    return `<button type="button" class="challenge ${session ? "ready" : ""}" data-id="${challenge.id}" aria-label="${challenge.name}, ${left} ${challenge.unit} left">
+    const done = doneRatio(left, challenge.total);
+    const cleared = left <= 0;
+    return `<button type="button" class="challenge ${session ? "ready" : ""} ${cleared ? "clear" : ""}" data-id="${challenge.id}" aria-label="${challenge.name}, ${left} ${challenge.unit} left">
       <span class="figure">${left}</span>
       <span class="unit">${challenge.unit}</span>
-      <span class="drain" aria-hidden="true"><span style="width:${done}%"></span></span>
+      <span class="drain" aria-hidden="true"><span style="transform:scaleX(${done})"></span></span>
+      ${cleared ? `<span class="stamp" aria-hidden="true">CLEAR</span>` : ""}
     </button>`;
   }).join("");
 }
@@ -169,15 +181,10 @@ function categoryMark(challenge) {
   return CATEGORY_MARKS[challenge.id] || challenge.unit;
 }
 
-function renderLeaderboard(data) {
+function rankedRows(data) {
   if (!data.challenges.some((challenge) => challenge.id === scoreCategory)) {
     scoreCategory = data.challenges[0] ? data.challenges[0].id : "run";
   }
-
-  categoriesEl.innerHTML = data.challenges.map((challenge) => {
-    const selected = challenge.id === scoreCategory;
-    return `<button type="button" role="tab" aria-selected="${selected}" data-id="${challenge.id}">${categoryMark(challenge)}</button>`;
-  }).join("");
 
   const ranked = data.users.map((user, index) => {
     const mine = (data.contributions && data.contributions[user.name]) || {};
@@ -190,16 +197,61 @@ function renderLeaderboard(data) {
   });
   const hasScores = ranked.some((row) => row.amount > 0);
   ranked.sort((a, b) => hasScores ? (b.amount - a.amount || a.order - b.order) : (a.order - b.order));
+  return { ranked, hasScores };
+}
 
+function paintRank(li, row, index, top) {
+  li.className = "rank " + (row.amount === top && top > 0 ? "lead" : "");
+  li.dataset.name = row.name;
+  const place = li.querySelector(".place");
+  const score = li.querySelector(".score");
+  if (place) place.textContent = String(index + 1);
+  if (score) score.textContent = String(row.amount);
+}
+
+function renderLeaderboard(data) {
+  const { ranked, hasScores } = rankedRows(data);
+
+  categoriesEl.innerHTML = data.challenges.map((challenge) => {
+    const selected = challenge.id === scoreCategory;
+    return `<button type="button" role="tab" aria-selected="${selected}" data-id="${challenge.id}">${categoryMark(challenge)}</button>`;
+  }).join("");
   const top = ranked[0] ? ranked[0].amount : 0;
-  leaderboardEl.innerHTML = ranked.map((row, index) => (
-    `<li class="rank ${row.amount === top && top > 0 ? "lead" : ""}">
-      <span class="place">${index + 1}</span>
-      ${photoTag(row)}
-      <span class="who-name">${row.name}</span>
-      <span class="score">${row.amount}</span>
-    </li>`
-  )).join("");
+  const previousTops = {};
+  leaderboardEl.querySelectorAll(".rank").forEach((row) => {
+    previousTops[row.dataset.name] = row.offsetTop;
+    row.style.transition = "none";
+    row.style.transform = "";
+  });
+
+  const existing = {};
+  leaderboardEl.querySelectorAll(".rank").forEach((row) => {
+    existing[row.dataset.name] = row;
+  });
+
+  ranked.forEach((row, index) => {
+    let li = existing[row.name];
+    if (!li) {
+      li = document.createElement("li");
+      li.innerHTML = `<span class="place"></span>${photoTag(row)}<span class="who-name">${row.name}</span><span class="score"></span>`;
+    }
+    paintRank(li, row, index, top);
+    leaderboardEl.appendChild(li);
+  });
+
+  if (!hasScores || prefersReducedMotion()) return;
+
+  ranked.forEach((row) => {
+    const li = leaderboardEl.querySelector('.rank[data-name="' + row.name + '"]');
+    if (!li || previousTops[row.name] == null) return;
+    const delta = previousTops[row.name] - li.offsetTop;
+    if (!delta) return;
+    li.style.transition = "none";
+    li.style.transform = "translateY(" + delta + "px)";
+    li.getBoundingClientRect();
+    li.style.transition = "transform 260ms var(--ease)";
+    li.style.transform = "";
+  });
 }
 
 function renderSession() {
@@ -212,7 +264,10 @@ function renderSession() {
   sessionEl.hidden = false;
   document.getElementById("sessionName").textContent = session.name;
   const face = document.getElementById("sessionFace");
-  face.innerHTML = photoTag(session);
+  if (face.dataset.name !== session.name) {
+    face.innerHTML = photoTag(session);
+    face.dataset.name = session.name;
+  }
 }
 
 function render() {
@@ -223,6 +278,7 @@ function render() {
     renderPeople(state.users);
     peopleEl.dataset.ready = "1";
   }
+  cancelAllHits();
   renderChallenges(state);
   renderSession();
   renderLeaderboard(state);
@@ -235,6 +291,115 @@ function loadState() {
     if (match) session.photo = match.photo;
   }
   render();
+}
+
+function shake(input) {
+  if (!input || prefersReducedMotion()) return;
+  input.classList.remove("shake");
+  void input.offsetWidth;
+  input.classList.add("shake");
+}
+
+function cancelHit(id) {
+  const job = hitJobs.get(id);
+  if (!job) return;
+  job.timers.forEach((timer) => clearTimeout(timer));
+  if (job.frame) cancelAnimationFrame(job.frame);
+  if (job.delta) job.delta.remove();
+  hitJobs.delete(id);
+}
+
+function cancelAllHits() {
+  [...hitJobs.keys()].forEach(cancelHit);
+}
+
+function playStageClear(card) {
+  if (!card) return;
+  card.classList.add("clear");
+  if (!card.querySelector(".stamp")) {
+    const stamp = document.createElement("span");
+    stamp.className = "stamp";
+    stamp.setAttribute("aria-hidden", "true");
+    stamp.textContent = "CLEAR";
+    card.appendChild(stamp);
+  }
+  if (prefersReducedMotion()) return;
+  card.classList.remove("clearing");
+  void card.offsetWidth;
+  card.classList.add("clearing");
+  const timer = setTimeout(() => card.classList.remove("clearing"), 1200);
+  const job = hitJobs.get(card.dataset.id) || { timers: [] };
+  job.timers.push(timer);
+  hitJobs.set(card.dataset.id, job);
+}
+
+function playScoreHit(card, from, to, amount) {
+  if (!card) return;
+  const id = card.dataset.id;
+  cancelHit(id);
+  const challenge = state.challenges.find((item) => item.id === id);
+  const figure = card.querySelector(".figure");
+  const fill = card.querySelector(".drain span");
+  const fromFill = doneRatio(from, challenge.total);
+  const toFill = doneRatio(to, challenge.total);
+
+  const finish = () => {
+    figure.textContent = formatFigure(to);
+    fill.style.transform = "scaleX(" + toFill + ")";
+    fill.classList.remove("filling");
+    card.classList.remove("hitting");
+    if (to <= 0) playStageClear(card);
+  };
+
+  if (prefersReducedMotion()) {
+    finish();
+    return;
+  }
+
+  card.classList.add("hitting");
+  figure.textContent = formatFigure(from);
+  fill.classList.remove("filling");
+  fill.style.transform = "scaleX(" + fromFill + ")";
+
+  const delta = document.createElement("span");
+  delta.className = "delta";
+  delta.setAttribute("aria-hidden", "true");
+  delta.textContent = "-" + formatFigure(amount);
+  card.appendChild(delta);
+
+  const frame = requestAnimationFrame(() => {
+    fill.classList.add("filling");
+    fill.style.transform = "scaleX(" + toFill + ")";
+  });
+
+  const integerPath = Number.isInteger(from) && Number.isInteger(to);
+  const steps = Math.min(8, Math.max(1, Math.ceil(Math.abs(from - to))));
+  const duration = 450;
+  const timers = [];
+  for (let i = 1; i <= steps; i += 1) {
+    timers.push(setTimeout(() => {
+      if (i === steps) {
+        figure.textContent = formatFigure(to);
+        return;
+      }
+      const value = from + (to - from) * (i / steps);
+      figure.textContent = formatFigure(integerPath ? Math.round(value) : value);
+    }, Math.round((duration * i) / steps)));
+  }
+  timers.push(setTimeout(() => {
+    delta.remove();
+    finish();
+  }, duration));
+
+  hitJobs.set(id, { timers, frame, delta });
+}
+
+function playPlayerReady() {
+  const face = document.getElementById("sessionFace");
+  if (!face || prefersReducedMotion()) return;
+  face.classList.remove("ready");
+  void face.offsetWidth;
+  face.classList.add("ready");
 }
 
 peopleEl.addEventListener("click", (event) => {
@@ -250,21 +415,27 @@ peopleEl.addEventListener("click", (event) => {
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
   loginError.hidden = true;
-  const code = document.getElementById("code").value.trim();
+  const codeInput = document.getElementById("code");
+  const code = codeInput.value.trim();
   const user = HORAM_DATA.users.find((item) => item.name === picked && String(item.code) === String(code));
   if (!user) {
     loginError.hidden = false;
     loginError.textContent = "Wrong code. Try again.";
+    shake(codeInput);
     return;
   }
   session = { name: user.name, code, photo: user.photo };
   localStorage.setItem("horamUser", JSON.stringify(session));
   render();
+  playPlayerReady();
 });
 
 document.getElementById("logout").addEventListener("click", () => {
   session = null;
   localStorage.removeItem("horamUser");
+  const face = document.getElementById("sessionFace");
+  face.dataset.name = "";
+  face.classList.remove("ready");
   render();
 });
 
@@ -294,19 +465,24 @@ document.getElementById("cancelSubtract").addEventListener("click", () => dialog
 subtractForm.addEventListener("submit", (event) => {
   event.preventDefault();
   subtractError.hidden = true;
-  const amount = Number(document.getElementById("amount").value);
+  const amountInput = document.getElementById("amount");
+  const amount = Number(amountInput.value);
   const left = Number(state.remaining[activeChallenge.id]);
   if (!Number.isFinite(amount) || amount <= 0) {
     subtractError.hidden = false;
     subtractError.textContent = "Enter how many you did.";
+    shake(amountInput);
     return;
   }
   if (amount > left) {
     subtractError.hidden = false;
     subtractError.textContent = "That is more than what is left.";
+    shake(amountInput);
     return;
   }
-  state.remaining[activeChallenge.id] = Math.round((left - amount) * 100) / 100;
+  const from = left;
+  const to = Math.round((left - amount) * 100) / 100;
+  state.remaining[activeChallenge.id] = to;
   if (!state.contributions[session.name]) state.contributions[session.name] = {};
   const previous = Number(state.contributions[session.name][activeChallenge.id] || 0);
   state.contributions[session.name][activeChallenge.id] = Math.round((previous + amount) * 100) / 100;
@@ -314,10 +490,7 @@ subtractForm.addEventListener("submit", (event) => {
   dialog.close();
   render();
   const card = document.querySelector('.challenge[data-id="' + activeChallenge.id + '"]');
-  if (card && !prefersReducedMotion()) {
-    card.classList.add("pop");
-    setTimeout(() => card.classList.remove("pop"), 300);
-  }
+  playScoreHit(card, from, to, amount);
 });
 
 stageEl.addEventListener("pointerdown", (event) => {
