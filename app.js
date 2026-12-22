@@ -30,7 +30,42 @@ let panelIndex = 0;
 let drag = null;
 let suppressClick = false;
 let wheelLock = 0;
-let weekEndIso = null;
+let weekEndIso = HORAM_DATA.weekEnd || null;
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function publicUsers() {
+  return HORAM_DATA.users.map((user) => ({ name: user.name, photo: user.photo }));
+}
+
+function seedState() {
+  return {
+    deadline: { date: "", time: "", timeZone: "" },
+    challenges: clone(HORAM_DATA.challenges),
+    remaining: clone(HORAM_DATA.remaining),
+    contributions: clone(HORAM_DATA.contributions),
+    users: publicUsers()
+  };
+}
+
+function loadSavedProgress() {
+  const saved = JSON.parse(localStorage.getItem("horamProgress") || "null");
+  const next = seedState();
+  if (saved && saved.remaining && saved.contributions) {
+    next.remaining = saved.remaining;
+    next.contributions = saved.contributions;
+  }
+  return next;
+}
+
+function saveProgress() {
+  localStorage.setItem("horamProgress", JSON.stringify({
+    remaining: state.remaining,
+    contributions: state.contributions
+  }));
+}
 
 function photoTag(user) {
   return `<img src="${user.photo}" alt="${user.name}" onerror="this.replaceWith(letterFallback('${user.name}'))">`;
@@ -190,19 +225,8 @@ function render() {
   renderLeaderboard(state);
 }
 
-async function loadWeekEnd() {
-  try {
-    const response = await fetch("/data/challenges.json");
-    const meta = await response.json();
-    weekEndIso = meta.weekEnd || null;
-  } catch (error) {
-    weekEndIso = null;
-  }
-}
-
-async function loadState() {
-  const response = await fetch("/api/state");
-  state = await response.json();
+function loadState() {
+  state = loadSavedProgress();
   if (session) {
     const match = state.users.find((user) => user.name === session.name);
     if (match) session.photo = match.photo;
@@ -220,22 +244,17 @@ peopleEl.addEventListener("click", (event) => {
   document.getElementById("code").focus();
 });
 
-loginForm.addEventListener("submit", async (event) => {
+loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
   loginError.hidden = true;
   const code = document.getElementById("code").value.trim();
-  const response = await fetch("/api/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: picked, code })
-  });
-  const result = await response.json();
-  if (!result.ok) {
+  const user = HORAM_DATA.users.find((item) => item.name === picked && String(item.code) === String(code));
+  if (!user) {
     loginError.hidden = false;
     loginError.textContent = "Wrong code. Try again.";
     return;
   }
-  session = { name: result.name, code, photo: result.photo };
+  session = { name: user.name, code, photo: user.photo };
   localStorage.setItem("horamUser", JSON.stringify(session));
   render();
 });
@@ -269,27 +288,26 @@ categoriesEl.addEventListener("click", (event) => {
 
 document.getElementById("cancelSubtract").addEventListener("click", () => dialog.close());
 
-subtractForm.addEventListener("submit", async (event) => {
+subtractForm.addEventListener("submit", (event) => {
   event.preventDefault();
   subtractError.hidden = true;
-  const amount = document.getElementById("amount").value;
-  const response = await fetch("/api/subtract", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: session.name,
-      code: session.code,
-      challengeId: activeChallenge.id,
-      amount
-    })
-  });
-  const result = await response.json();
-  if (!result.ok) {
+  const amount = Number(document.getElementById("amount").value);
+  const left = Number(state.remaining[activeChallenge.id]);
+  if (!Number.isFinite(amount) || amount <= 0) {
     subtractError.hidden = false;
-    subtractError.textContent = result.error || "Could not subtract that.";
+    subtractError.textContent = "Enter how many you did.";
     return;
   }
-  state = result;
+  if (amount > left) {
+    subtractError.hidden = false;
+    subtractError.textContent = "That is more than what is left.";
+    return;
+  }
+  state.remaining[activeChallenge.id] = Math.round((left - amount) * 100) / 100;
+  if (!state.contributions[session.name]) state.contributions[session.name] = {};
+  const previous = Number(state.contributions[session.name][activeChallenge.id] || 0);
+  state.contributions[session.name][activeChallenge.id] = Math.round((previous + amount) * 100) / 100;
+  saveProgress();
   dialog.close();
   render();
   const card = document.querySelector('.challenge[data-id="' + activeChallenge.id + '"]');
@@ -383,9 +401,8 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("resize", () => snapTo(panelIndex, true));
 
-loadWeekEnd().then(loadState);
+loadState();
 snapTo(0, true);
 setInterval(() => {
   if (state) weekTimerEl.textContent = formatDeadline(state.deadline);
 }, 1000);
-setInterval(loadState, 4000);

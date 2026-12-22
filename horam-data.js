@@ -1,0 +1,28 @@
+const HORAM_DATA = {
+  weekStart: "2026-12-22T00:00:00+03:00",
+  weekEnd: "2026-12-29T00:00:00+03:00",
+  users: [
+    { name: "Hilal", code: "1111", photo: "images/avatars/hilal.jpeg" },
+    { name: "Omar", code: "2222", photo: "images/avatars/omar.jpeg" },
+    { name: "Rami", code: "3333", photo: "images/avatars/rami.jpeg" },
+    { name: "Ahmed", code: "4444", photo: "images/avatars/ahmed.jpeg" },
+    { name: "Moayed", code: "5555", photo: "images/avatars/moayed.jpeg" }
+  ],
+  challenges: [
+    { id: "run", name: "100km run", unit: "km", prompt: "How many kilometers did you run?", total: 100 },
+    { id: "books", name: "5 books", unit: "books", prompt: "How many books did you finish?", total: 5 },
+    { id: "pushups", name: "1000 push ups", unit: "push ups", prompt: "How many push-ups did you do?", total: 1000 },
+    { id: "plank", name: "1 hour plank", unit: "minutes", prompt: "How many minutes did you plank?", total: 60 }
+  ],
+  remaining: { run: 100, books: 5, pushups: 1000, plank: 60 },
+  contributions: {
+    Hilal: { run: 0, books: 0, pushups: 0, plank: 0 },
+    Omar: { run: 0, books: 0, pushups: 0, plank: 0 },
+    Rami: { run: 0, books: 0, pushups: 0, plank: 0 },
+    Ahmed: { run: 0, books: 0, pushups: 0, plank: 0 },
+    Moayed: { run: 0, books: 0, pushups: 0, plank: 0 }
+  }
+};
+
+if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
+if (typeof module !== "undefined") module.exports = HORAM_DATA;
