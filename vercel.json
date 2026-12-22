@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "data/**"
+    }
+  },
+  "proxy": {
+    "entrypoint": "proxy.mjs",
+    "matcher": ["/data/users.json"]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "horam",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0"
+  }
+}
