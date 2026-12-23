@@ -1,9 +1,9 @@
-const { publicState, json } = require("../lib/horam");
+const { publicState, sendNode } = require("../lib/horam");
 
-module.exports = async function handler() {
+module.exports = async function handler(req, res) {
   try {
-    return json(200, await publicState());
+    sendNode(res, 200, await publicState());
   } catch (error) {
-    return json(500, { ok: false, error: "Server error." });
+    sendNode(res, 500, { ok: false, error: "Server error." });
   }
 };

@@ -1,11 +1,11 @@
-const { closeMigration, json } = require("../../lib/horam");
+const { closeMigration, sendNode, readJson } = require("../../lib/horam");
 
-module.exports = async function handler(request) {
+module.exports = async function handler(req, res) {
   try {
-    const body = await request.json();
+    const body = await readJson(req);
     const result = await closeMigration(body);
-    return json(result.status, result.body);
+    sendNode(res, result.status, result.body);
   } catch (error) {
-    return json(500, { ok: false, error: "Server error." });
+    sendNode(res, 500, { ok: false, error: "Server error." });
   }
 };
