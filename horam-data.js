@@ -1,18 +1,62 @@
 const HORAM_DATA = {
-  weekStart: "2026-12-22T19:52:47+03:00",
-  weekEnd: "2026-12-29T19:52:47+03:00",
-  users: [
-    { name: "Hilal", code: "1111", photo: "images/avatars/hilal.jpeg" },
-    { name: "Omar", code: "2222", photo: "images/avatars/omar.jpeg" },
-    { name: "Rami", code: "3333", photo: "images/avatars/rami.jpeg" },
-    { name: "Ahmed", code: "4444", photo: "images/avatars/ahmed.jpeg" },
-    { name: "Moayed", code: "5555", photo: "images/avatars/moayed.jpeg" }
+  "weekStart": "2026-12-22T19:52:47+03:00",
+  "weekEnd": "2026-12-29T19:52:47+03:00",
+  "users": [
+    {
+      "name": "Hilal",
+      "code": "1111",
+      "photo": "images/avatars/hilal.jpeg"
+    },
+    {
+      "name": "Omar",
+      "code": "2222",
+      "photo": "images/avatars/omar.jpeg"
+    },
+    {
+      "name": "Rami",
+      "code": "3333",
+      "photo": "images/avatars/rami.jpeg"
+    },
+    {
+      "name": "Ahmed",
+      "code": "4444",
+      "photo": "images/avatars/ahmed.jpeg"
+    },
+    {
+      "name": "Moayed",
+      "code": "5555",
+      "photo": "images/avatars/moayed.jpeg"
+    }
   ],
-  challenges: [
-    { id: "run", name: "100km run", unit: "km run", prompt: "How many kilometers did you run?", total: 100 },
-    { id: "books", name: "5 books", unit: "books", prompt: "How many books did you finish?", total: 5 },
-    { id: "pushups", name: "1000 push ups", unit: "push ups", prompt: "How many push-ups did you do?", total: 1000 },
-    { id: "plank", name: "1 hour plank", unit: "minutes plank", prompt: "How many minutes did you plank?", total: 60 }
+  "challenges": [
+    {
+      "id": "run",
+      "name": "100km run",
+      "unit": "km run",
+      "prompt": "How many kilometers did you run?",
+      "total": 100
+    },
+    {
+      "id": "books",
+      "name": "5 books",
+      "unit": "books",
+      "prompt": "How many books did you finish?",
+      "total": 5
+    },
+    {
+      "id": "pushups",
+      "name": "1000 push ups",
+      "unit": "push ups",
+      "prompt": "How many push-ups did you do?",
+      "total": 1000
+    },
+    {
+      "id": "plank",
+      "name": "1 hour plank",
+      "unit": "minutes plank",
+      "prompt": "How many minutes did you plank?",
+      "total": 60
+    }
   ],
   remaining: { run: 100, books: 5, pushups: 1000, plank: 60 },
   contributions: {
