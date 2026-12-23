@@ -625,9 +625,33 @@ dialog[open]::backdrop {
   color: var(--phosphor);
 }
 
-#subtractPrompt {
+#subtractPrompt,
+#migrateNote {
   margin: 0 0 12px;
   color: var(--dim);
+}
+
+#migrateDialog textarea {
+  width: 100%;
+  min-height: 88px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid #5a3158;
+  border-radius: 16px;
+  background: #120816;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  resize: vertical;
+}
+
+#closeMigration {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.ok {
+  margin: 8px 0 0;
+  color: var(--cyan);
 }
 
 .dialog-actions {

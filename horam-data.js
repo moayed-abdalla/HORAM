@@ -21,7 +21,10 @@ const HORAM_DATA = {
     Rami: { run: 0, books: 0, pushups: 0, plank: 0 },
     Ahmed: { run: 0, books: 0, pushups: 0, plank: 0 },
     Moayed: { run: 0, books: 0, pushups: 0, plank: 0 }
-  }
+  },
+  migrationOpen: true,
+  devices: {},
+  imports: []
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;

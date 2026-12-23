@@ -42,9 +42,30 @@
     <aside id="session" class="hud session-hud" hidden>
       <div id="sessionFace" class="session-face"></div>
       <p id="sessionName"></p>
+      <button id="openMigrate" type="button" class="ghost">Save</button>
       <button id="logout" type="button" class="ghost">Out</button>
     </aside>
   </div>
+
+  <dialog id="migrateDialog">
+    <form method="dialog" id="migrateForm">
+      <p class="dialog-figure">Old progress</p>
+      <p id="migrateNote">Export this browser’s old progress. Anything not exported is lost.</p>
+      <div class="dialog-actions">
+        <button type="button" id="downloadExport">Export</button>
+        <button type="button" class="ghost" id="copyExport">Copy</button>
+      </div>
+      <label class="sr-only" for="importCode">Import code</label>
+      <textarea id="importCode" name="importCode" rows="4" placeholder="Paste an export code"></textarea>
+      <p id="migrateError" class="error" hidden></p>
+      <p id="migrateOk" class="ok" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="cancelMigrate">Back</button>
+        <button type="button" id="importExport">Import</button>
+      </div>
+      <button type="button" class="ghost" id="closeMigration">Finish import</button>
+    </form>
+  </dialog>
 
   <dialog id="subtractDialog">
     <form method="dialog" id="subtractForm">

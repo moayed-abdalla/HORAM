@@ -7,8 +7,11 @@ const challengesEl = document.getElementById("challenges");
 const weekTimerEl = document.getElementById("weekTimer");
 const overallEl = document.getElementById("overall");
 const dialog = document.getElementById("subtractDialog");
+const migrateDialog = document.getElementById("migrateDialog");
 const subtractForm = document.getElementById("subtractForm");
 const subtractError = document.getElementById("subtractError");
+const migrateError = document.getElementById("migrateError");
+const migrateOk = document.getElementById("migrateOk");
 const categoriesEl = document.getElementById("categories");
 const leaderboardEl = document.getElementById("leaderboard");
 const stageEl = document.getElementById("stage");
@@ -51,21 +54,55 @@ function seedState() {
   };
 }
 
-function loadSavedProgress() {
+function leftoverProgress() {
   const saved = JSON.parse(localStorage.getItem("horamProgress") || "null");
-  const next = seedState();
-  if (saved && saved.remaining && saved.contributions) {
-    next.remaining = saved.remaining;
-    next.contributions = saved.contributions;
-  }
-  return next;
+  if (saved && saved.remaining && saved.contributions) return saved;
+  return {
+    remaining: clone(HORAM_DATA.remaining),
+    contributions: clone(HORAM_DATA.contributions)
+  };
 }
 
-function saveProgress() {
-  localStorage.setItem("horamProgress", JSON.stringify({
-    remaining: state.remaining,
-    contributions: state.contributions
-  }));
+function deviceId() {
+  let id = localStorage.getItem("horamDeviceId");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("horamDeviceId", id);
+  }
+  return id;
+}
+
+function buildExport() {
+  return {
+    kind: "horam-progress-export",
+    version: 1,
+    exportId: crypto.randomUUID(),
+    deviceId: deviceId(),
+    exportedAt: new Date().toISOString(),
+    loggedInAs: session ? session.name : null,
+    progress: leftoverProgress()
+  };
+}
+
+function applyState(next) {
+  state = {
+    ...seedState(),
+    ...next,
+    challenges: next.challenges || clone(HORAM_DATA.challenges),
+    users: next.users || publicUsers()
+  };
+  if (next.weekEnd) weekEndIso = next.weekEnd;
+}
+
+function boardChanged(next) {
+  if (!state) return true;
+  return JSON.stringify(state.remaining) !== JSON.stringify(next.remaining)
+    || JSON.stringify(state.contributions) !== JSON.stringify(next.contributions)
+    || Boolean(state.migrationOpen) !== Boolean(next.migrationOpen);
+}
+
+function anyDialogOpen() {
+  return dialog.open || migrateDialog.open;
 }
 
 function photoTag(user) {
@@ -284,13 +321,16 @@ function render() {
   renderLeaderboard(state);
 }
 
-function loadState() {
-  state = loadSavedProgress();
+async function loadState() {
+  const response = await fetch("/api/state");
+  const next = await response.json();
+  const changed = boardChanged(next);
+  applyState(next);
   if (session) {
     const match = state.users.find((user) => user.name === session.name);
     if (match) session.photo = match.photo;
   }
-  render();
+  if (changed) render();
 }
 
 function shake(input) {
@@ -462,7 +502,7 @@ categoriesEl.addEventListener("click", (event) => {
 
 document.getElementById("cancelSubtract").addEventListener("click", () => dialog.close());
 
-subtractForm.addEventListener("submit", (event) => {
+subtractForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   subtractError.hidden = true;
   const amountInput = document.getElementById("amount");
@@ -481,21 +521,114 @@ subtractForm.addEventListener("submit", (event) => {
     return;
   }
   const from = left;
-  const to = Math.round((left - amount) * 100) / 100;
-  state.remaining[activeChallenge.id] = to;
-  if (!state.contributions[session.name]) state.contributions[session.name] = {};
-  const previous = Number(state.contributions[session.name][activeChallenge.id] || 0);
-  state.contributions[session.name][activeChallenge.id] = Math.round((previous + amount) * 100) / 100;
-  saveProgress();
+  const response = await fetch("/api/subtract", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: session.name,
+      code: session.code,
+      challengeId: activeChallenge.id,
+      amount
+    })
+  });
+  const result = await response.json();
+  if (!result.ok) {
+    subtractError.hidden = false;
+    subtractError.textContent = result.error || "Could not subtract that.";
+    shake(amountInput);
+    return;
+  }
+  applyState(result);
+  const to = Number(state.remaining[activeChallenge.id]);
   dialog.close();
   render();
   const card = document.querySelector('.challenge[data-id="' + activeChallenge.id + '"]');
   playScoreHit(card, from, to, amount);
 });
 
+function showMigrateMessage(errorText, okText) {
+  migrateError.hidden = !errorText;
+  migrateError.textContent = errorText || "";
+  migrateOk.hidden = !okText;
+  migrateOk.textContent = okText || "";
+}
+
+document.getElementById("openMigrate").addEventListener("click", () => {
+  showMigrateMessage("", "");
+  document.getElementById("importCode").value = "";
+  document.getElementById("closeMigration").hidden = !state.migrationOpen;
+  document.getElementById("importExport").hidden = !state.migrationOpen;
+  document.getElementById("importCode").hidden = !state.migrationOpen;
+  migrateDialog.showModal();
+});
+
+document.getElementById("cancelMigrate").addEventListener("click", () => migrateDialog.close());
+
+document.getElementById("downloadExport").addEventListener("click", () => {
+  const payload = buildExport();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  const stamp = payload.exportedAt.slice(0, 10);
+  link.href = URL.createObjectURL(blob);
+  link.download = "horam-progress-" + (session ? session.name : "browser") + "-" + stamp + ".json";
+  link.click();
+  URL.revokeObjectURL(link.href);
+  showMigrateMessage("", "Exported. Anything not exported is lost.");
+});
+
+document.getElementById("copyExport").addEventListener("click", async () => {
+  const payload = buildExport();
+  await navigator.clipboard.writeText(JSON.stringify(payload));
+  showMigrateMessage("", "Copied. Anything not exported is lost.");
+});
+
+document.getElementById("importExport").addEventListener("click", async () => {
+  showMigrateMessage("", "");
+  let payload;
+  try {
+    payload = JSON.parse(document.getElementById("importCode").value);
+  } catch (error) {
+    showMigrateMessage("Paste a valid export code.", "");
+    return;
+  }
+  const response = await fetch("/api/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: session.name,
+      code: session.code,
+      export: payload
+    })
+  });
+  const result = await response.json();
+  if (!result.ok) {
+    showMigrateMessage(result.error || "Could not import that.", "");
+    return;
+  }
+  applyState(result);
+  render();
+  showMigrateMessage("", "Imported.");
+});
+
+document.getElementById("closeMigration").addEventListener("click", async () => {
+  const response = await fetch("/api/migration/close", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: session.name, code: session.code })
+  });
+  const result = await response.json();
+  if (!result.ok) {
+    showMigrateMessage(result.error || "Could not finish import.", "");
+    return;
+  }
+  applyState(result);
+  render();
+  showMigrateMessage("", "Import closed.");
+});
+
 stageEl.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
-  if (dialog.open) return;
+  if (anyDialogOpen()) return;
   drag = {
     id: event.pointerId,
     startY: event.clientY,
@@ -553,7 +686,7 @@ stageEl.addEventListener("pointerup", endDrag);
 stageEl.addEventListener("pointercancel", endDrag);
 
 stageEl.addEventListener("wheel", (event) => {
-  if (dialog.open) return;
+  if (anyDialogOpen()) return;
   event.preventDefault();
   const now = performance.now();
   if (now < wheelLock) return;
@@ -563,7 +696,7 @@ stageEl.addEventListener("wheel", (event) => {
 }, { passive: false });
 
 window.addEventListener("keydown", (event) => {
-  if (dialog.open) return;
+  if (anyDialogOpen()) return;
   if (event.target && (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA")) return;
   if (event.key === "ArrowDown" || event.key === "PageDown") {
     event.preventDefault();
@@ -582,3 +715,6 @@ snapTo(0, true);
 setInterval(() => {
   if (state) weekTimerEl.textContent = formatDeadline(state.deadline);
 }, 1000);
+setInterval(() => {
+  loadState().catch(() => {});
+}, 4000);
