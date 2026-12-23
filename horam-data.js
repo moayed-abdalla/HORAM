@@ -61,7 +61,7 @@ const HORAM_DATA = {
   "remaining": {
     "run": 100,
     "books": 5,
-    "pushups": 900,
+    "pushups": 950,
     "plank": 60
   },
   "contributions": {
@@ -93,7 +93,7 @@ const HORAM_DATA = {
       "run": 0,
       "books": 0,
       "pushups": 50,
-      "plank": 0
+      "plank": 1
     }
   },
   "migrationOpen": true,
