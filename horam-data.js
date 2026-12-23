@@ -61,7 +61,7 @@ const HORAM_DATA = {
   "remaining": {
     "run": 100,
     "books": 5,
-    "pushups": 950,
+    "pushups": 900,
     "plank": 60
   },
   "contributions": {
@@ -92,14 +92,14 @@ const HORAM_DATA = {
     "Moayed": {
       "run": 0,
       "books": 0,
-      "pushups": 50,
+      "pushups": 100,
       "plank": 0
     }
   },
   "migrationOpen": true,
   "devices": {},
   "imports": [],
-  "version": 2
+  "version": 3
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
