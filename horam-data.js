@@ -58,17 +58,48 @@ const HORAM_DATA = {
       "total": 60
     }
   ],
-  remaining: { run: 100, books: 5, pushups: 1000, plank: 60 },
-  contributions: {
-    Hilal: { run: 0, books: 0, pushups: 0, plank: 0 },
-    Omar: { run: 0, books: 0, pushups: 0, plank: 0 },
-    Rami: { run: 0, books: 0, pushups: 0, plank: 0 },
-    Ahmed: { run: 0, books: 0, pushups: 0, plank: 0 },
-    Moayed: { run: 0, books: 0, pushups: 0, plank: 0 }
+  "remaining": {
+    "run": 100,
+    "books": 5,
+    "pushups": 900,
+    "plank": 60
   },
-  migrationOpen: true,
-  devices: {},
-  imports: []
+  "contributions": {
+    "Hilal": {
+      "run": 0,
+      "books": 0,
+      "pushups": 0,
+      "plank": 0
+    },
+    "Omar": {
+      "run": 0,
+      "books": 0,
+      "pushups": 0,
+      "plank": 0
+    },
+    "Rami": {
+      "run": 0,
+      "books": 0,
+      "pushups": 0,
+      "plank": 0
+    },
+    "Ahmed": {
+      "run": 0,
+      "books": 0,
+      "pushups": 0,
+      "plank": 0
+    },
+    "Moayed": {
+      "run": 0,
+      "books": 0,
+      "pushups": 100,
+      "plank": 0
+    }
+  },
+  "migrationOpen": true,
+  "devices": {},
+  "imports": [],
+  "version": 3
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
