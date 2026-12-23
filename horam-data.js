@@ -96,10 +96,10 @@ const HORAM_DATA = {
       "plank": 1
     }
   },
-  "migrationOpen": true,
+  "migrationOpen": false,
   "devices": {},
   "imports": [],
-  "version": 4
+  "version": 5
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
