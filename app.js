@@ -488,6 +488,7 @@ challengesEl.addEventListener("click", (event) => {
   document.getElementById("subtractPrompt").textContent = activeChallenge.prompt;
   document.getElementById("amount").value = "";
   subtractError.hidden = true;
+  setSubtractSaving(false);
   dialog.showModal();
   document.getElementById("amount").focus();
 });
@@ -502,8 +503,18 @@ categoriesEl.addEventListener("click", (event) => {
 
 document.getElementById("cancelSubtract").addEventListener("click", () => dialog.close());
 
+let subtractSaving = false;
+
+function setSubtractSaving(saving) {
+  subtractSaving = saving;
+  const dropButton = subtractForm.querySelector('button[type="submit"]');
+  dropButton.disabled = saving;
+  document.getElementById("amount").disabled = saving;
+}
+
 subtractForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (subtractSaving) return;
   subtractError.hidden = true;
   const amountInput = document.getElementById("amount");
   const amount = Number(amountInput.value);
@@ -521,29 +532,38 @@ subtractForm.addEventListener("submit", async (event) => {
     return;
   }
   const from = left;
-  const response = await fetch("/api/subtract", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: session.name,
-      code: session.code,
-      challengeId: activeChallenge.id,
-      amount
-    })
-  });
-  const result = await response.json();
-  if (!result.ok) {
+  setSubtractSaving(true);
+  try {
+    const response = await fetch("/api/subtract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: session.name,
+        code: session.code,
+        challengeId: activeChallenge.id,
+        amount
+      })
+    });
+    const result = await response.json();
+    if (!result.ok) {
+      subtractError.hidden = false;
+      subtractError.textContent = result.error || "Could not subtract that.";
+      shake(amountInput);
+      return;
+    }
+    applyState(result);
+    const to = Number(state.remaining[activeChallenge.id]);
+    dialog.close();
+    render();
+    const card = document.querySelector('.challenge[data-id="' + activeChallenge.id + '"]');
+    playScoreHit(card, from, to, amount);
+  } catch (error) {
     subtractError.hidden = false;
-    subtractError.textContent = result.error || "Could not subtract that.";
+    subtractError.textContent = "Could not subtract that.";
     shake(amountInput);
-    return;
+  } finally {
+    setSubtractSaving(false);
   }
-  applyState(result);
-  const to = Number(state.remaining[activeChallenge.id]);
-  dialog.close();
-  render();
-  const card = document.querySelector('.challenge[data-id="' + activeChallenge.id + '"]');
-  playScoreHit(card, from, to, amount);
 });
 
 function showMigrateMessage(errorText, okText) {

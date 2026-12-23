@@ -557,6 +557,12 @@ button[type="submit"]:active,
   transition-duration: 0ms;
 }
 
+button[type="submit"]:disabled,
+.dialog-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .ghost {
   border-color: #5a3158;
   color: var(--dim);
