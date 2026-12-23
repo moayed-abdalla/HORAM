@@ -92,7 +92,7 @@ const HORAM_DATA = {
     "Moayed": {
       "run": 0,
       "books": 0,
-      "pushups": 100,
+      "pushups": 50,
       "plank": 0
     }
   },
