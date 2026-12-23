@@ -62,7 +62,7 @@ const HORAM_DATA = {
     "run": 100,
     "books": 5,
     "pushups": 950,
-    "plank": 60
+    "plank": 59
   },
   "contributions": {
     "Hilal": {
