@@ -59,7 +59,7 @@ const HORAM_DATA = {
     }
   ],
   "remaining": {
-    "run": 79,
+    "run": 97.6,
     "books": 4,
     "pushups": 780,
     "plank": 56
@@ -78,7 +78,7 @@ const HORAM_DATA = {
       "plank": 2
     },
     "Rami": {
-      "run": 21,
+      "run": 2.4,
       "books": 0,
       "pushups": 40,
       "plank": 1
