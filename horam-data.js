@@ -61,7 +61,7 @@ const HORAM_DATA = {
   "remaining": {
     "run": 100,
     "books": 4,
-    "pushups": 790,
+    "pushups": 780,
     "plank": 57
   },
   "contributions": {
@@ -80,7 +80,7 @@ const HORAM_DATA = {
     "Rami": {
       "run": 0,
       "books": 0,
-      "pushups": 30,
+      "pushups": 40,
       "plank": 0
     },
     "Ahmed": {
@@ -99,7 +99,7 @@ const HORAM_DATA = {
   "migrationOpen": false,
   "devices": {},
   "imports": [],
-  "version": 11
+  "version": 12
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
