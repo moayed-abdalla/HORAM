@@ -62,7 +62,7 @@ const HORAM_DATA = {
     "run": 97.6,
     "books": 4,
     "pushups": 705,
-    "plank": 56
+    "plank": 55
   },
   "contributions": {
     "Hilal": {
@@ -93,13 +93,13 @@ const HORAM_DATA = {
       "run": 0,
       "books": 0,
       "pushups": 85,
-      "plank": 1
+      "plank": 2
     }
   },
   "migrationOpen": false,
   "devices": {},
   "imports": [],
-  "version": 18
+  "version": 19
 };
 
 if (typeof window !== "undefined") window.HORAM_DATA = HORAM_DATA;
